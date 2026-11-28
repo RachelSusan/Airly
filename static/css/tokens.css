@@ -18,7 +18,7 @@
   --color-focus: #1f6f8b;
   --color-danger: #a8322b;
   --color-danger-contrast: #ffffff;
-  --glass: rgb(24 24 24 / 0.55);
+  --glass: rgb(24 24 24 / 0.75);  /* nav links stay ≥ 4.5:1 even over white content */
 
   /* AQI: badge text on tinted background (AA contrast) */
   --aqi-good-fg: #0b3d21;         --aqi-good-bg: #d7f2e1;         --aqi-good: #2e9e5b;

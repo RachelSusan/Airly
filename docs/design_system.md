@@ -23,7 +23,7 @@ An editorial nature look: near-black ink on white, an olive accent, soft stone c
 | `--color-text-muted` | `#616161` | Secondary text (≥ 4.5:1 on white and stone) |
 | `--color-primary` | `#666832` | Olive accent: primary buttons, eyebrows, links (≈ 5.8:1 with white) |
 | `--color-primary-soft` | `#EEEFE2` | Selected chips and options |
-| `--glass` | `rgba(24,24,24,.55)` + blur | Floating navigation pill |
+| `--glass` | `rgba(24,24,24,.75)` + blur | Floating navigation pill. Dark enough that its links stay ≥ 4.5:1 even over white page content (checked by a test) |
 | `--color-focus` | `#1F6F8B` | Focus ring (3 px) |
 
 ### AQI scale (Indian NAQI categories)
