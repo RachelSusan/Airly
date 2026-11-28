@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     air_cache_ttl_seconds: int = Field(default=900, ge=60, le=3600)
     rate_limit_enabled: bool = True
+    # Read the visitor's IP from X-Forwarded-For. Only for a host that always sits behind a
+    # proxy appending to that header (Render); see docs/security.md, section 4.
+    trust_proxy_headers: bool = False
 
     @property
     def is_production(self) -> bool:

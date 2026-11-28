@@ -23,6 +23,11 @@ class SlidingWindowLimiter:
         self._clock = clock
         self._hits: dict[str, deque[float]] = {}
 
+    @property
+    def tracked_clients(self) -> int:
+        """How many clients are currently remembered (bounded by ``MAX_TRACKED_CLIENTS``)."""
+        return len(self._hits)
+
     def hit(self, key: str) -> int | None:
         """Record a request. Return ``None`` if allowed, else seconds to wait."""
         now = self._clock()

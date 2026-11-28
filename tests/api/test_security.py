@@ -1,10 +1,13 @@
 from collections.abc import Callable
 
+import pytest
 from fastapi.testclient import TestClient
 
+from app.security import rate_limit
 from app.security.rate_limit import SlidingWindowLimiter
 
 MakeClient = Callable[..., TestClient]
+VISITOR = "198.51.100.7"
 
 
 def test_rate_limit_returns_429_with_retry_after(make_client: MakeClient) -> None:
@@ -17,6 +20,35 @@ def test_rate_limit_returns_429_with_retry_after(make_client: MakeClient) -> Non
     assert response.json()["error"]["code"] == "rate_limited"
     assert int(response.headers["Retry-After"]) >= 1
     assert "Content-Security-Policy" in response.headers
+
+
+def test_fake_forwarded_for_does_not_bypass_rate_limit(make_client: MakeClient) -> None:
+    client = make_client(trust_proxy_headers=True)
+    client.app.state.limiters["read"] = SlidingWindowLimiter(limit=2)
+    statuses = [
+        client.get(
+            "/api/scenarios", headers={"X-Forwarded-For": f"203.0.113.{i}, {VISITOR}"}
+        ).status_code
+        for i in range(3)
+    ]
+    assert statuses == [200, 200, 429]
+
+
+def test_each_visitor_behind_the_proxy_has_own_limit(make_client: MakeClient) -> None:
+    client = make_client(trust_proxy_headers=True)
+    client.app.state.limiters["read"] = SlidingWindowLimiter(limit=1)
+    first, second = {"X-Forwarded-For": VISITOR}, {"X-Forwarded-For": "198.51.100.8"}
+    assert client.get("/api/scenarios", headers=first).status_code == 200
+    assert client.get("/api/scenarios", headers=first).status_code == 429
+    assert client.get("/api/scenarios", headers=second).status_code == 200
+
+
+def test_forwarded_for_ignored_when_not_behind_proxy(make_client: MakeClient) -> None:
+    client = make_client(trust_proxy_headers=False)
+    client.app.state.limiters["read"] = SlidingWindowLimiter(limit=1)
+    for ip, expected in ((VISITOR, 200), ("198.51.100.8", 429)):
+        response = client.get("/api/scenarios", headers={"X-Forwarded-For": ip})
+        assert response.status_code == expected
 
 
 def test_rate_limit_can_be_disabled(make_client: MakeClient) -> None:
@@ -64,3 +96,20 @@ def test_limiter_window_resets() -> None:
     assert limiter.hit("b") is None
     now[0] = 10.5
     assert limiter.hit("a") is None
+
+
+@pytest.mark.parametrize(("limit", "window"), [(0, 60.0), (1, 0.0)])
+def test_limiter_rejects_non_positive_settings(limit: int, window: float) -> None:
+    with pytest.raises(ValueError, match="positive"):
+        SlidingWindowLimiter(limit=limit, window=window)
+
+
+def test_limiter_forgets_idle_clients_when_full(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(rate_limit, "MAX_TRACKED_CLIENTS", 2)
+    now = [0.0]
+    limiter = SlidingWindowLimiter(limit=5, window=10, clock=lambda: now[0])
+    limiter.hit("a")
+    limiter.hit("b")
+    now[0] = 11.0
+    limiter.hit("c")  # over the cap, and "a" and "b" have been idle for a whole window
+    assert limiter.tracked_clients == 1

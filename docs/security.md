@@ -36,6 +36,7 @@ Security goal: **safe and responsible implementation.** Protect secrets, protect
 ## 4. Rate limiting and abuse prevention
 
 - In-memory sliding-window limiter per client IP (limits in `api.md`). Returns `429` with `Retry-After`.
+- **Finding the client IP** (`app/security/client_ip.py`). Behind Render, each proxy (Cloudflare, then Render's load balancer) appends the address it received the request from to `X-Forwarded-For`. Visitors can put anything they like at the *start* of that header, so the app reads it **from the right**: it skips our own hops (private networks and Cloudflare's published ranges) and uses the first other address. A fake `X-Forwarded-For` therefore cannot dodge the limit. This only happens when `TRUST_PROXY_HEADERS=true` (set in `render.yaml`); otherwise the header is ignored and the connection address is used. uvicorn runs with `--no-proxy-headers` so it does not overwrite the address with the left-most, fakeable entry.
 - The AI tool loop is capped at **4 iterations** per chat request; `max_tokens` is bounded.
 - Timeouts: Open-Meteo 8 s; Gemini 30 s; overall request 45 s.
 

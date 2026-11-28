@@ -9,13 +9,14 @@ services:
     branch: main
     autoDeploy: true
     buildCommand: pip install -r requirements.txt
-    # --proxy-headers (with FORWARDED_ALLOW_IPS below) so rate limiting sees the visitor's IP
-    # behind Render's proxy.
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers
+    # uvicorn must not rewrite the client address from X-Forwarded-For: it would trust the
+    # left-most entry, which visitors can fake. The app reads the header itself (see
+    # TRUST_PROXY_HEADERS below and docs/security.md, section 4).
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-proxy-headers
     healthCheckPath: /api/health
     envVars:
-      - key: FORWARDED_ALLOW_IPS
-        value: "*"
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
       - key: APP_ENV
         value: production
       - key: LOG_LEVEL

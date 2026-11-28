@@ -11,6 +11,7 @@
 | `LOG_LEVEL` | No | `INFO` | Logging level |
 | `AIR_CACHE_TTL_SECONDS` | No | `900` | Air-data cache TTL |
 | `RATE_LIMIT_ENABLED` | No | `true` | Turn the rate limiter on or off |
+| `TRUST_PROXY_HEADERS` | No | `false` | Read the visitor's IP from `X-Forwarded-For` (right to left, skipping our proxies). Set `true` only behind a proxy that always appends to that header, such as Render. See `security.md` §4 |
 | `PORT` | No | `8000` | Port used by hosting platforms |
 
 `.env.example` has the same keys with placeholder values.
@@ -39,7 +40,7 @@ Open http://localhost:8000 (the API docs are at http://localhost:8000/docs in de
 
 What `render.yaml` sets:
 - Python version from `.python-version` (3.13); build `pip install -r requirements.txt`
-- Start `uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers`, with `FORWARDED_ALLOW_IPS=*` so rate limits see the visitor's IP behind Render's proxy
+- Start `uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-proxy-headers`, with `TRUST_PROXY_HEADERS=true` so the app itself finds the visitor's IP behind Render's proxy (uvicorn would trust the left-most `X-Forwarded-For` entry, which visitors can fake)
 - `APP_ENV=production` (API docs off, HSTS on), health check `/api/health`, auto-deploy on every push to `main`
 - Region Singapore (closest free region to India)
 

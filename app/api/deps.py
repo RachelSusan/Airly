@@ -10,6 +10,7 @@ from fastapi import Request
 from app.ai.client import GeminiClient
 from app.api.errors import AppError
 from app.config import Settings
+from app.security.client_ip import client_ip
 from app.security.rate_limit import SlidingWindowLimiter
 from app.services.air_grid import AirGridService
 from app.services.air_history import AirHistoryService
@@ -58,9 +59,14 @@ def rate_limit(group: str) -> Callable[[Request], Awaitable[None]]:
     """Dependency that enforces the per-IP limit for ``group``."""
 
     async def _check(request: Request) -> None:
-        if not request.app.state.settings.rate_limit_enabled:
+        settings = request.app.state.settings
+        if not settings.rate_limit_enabled:
             return
-        client = request.client.host if request.client else "unknown"
+        client = client_ip(
+            request.client.host if request.client else None,
+            ",".join(request.headers.getlist("x-forwarded-for")),
+            trust_proxy=settings.trust_proxy_headers,
+        )
         retry_after = request.app.state.limiters[group].hit(client)
         if retry_after is not None:
             raise AppError(
