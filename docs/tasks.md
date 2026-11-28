@@ -42,7 +42,10 @@ Legend: `[ ]` to do · `[x]` done · `[~]` in progress
 - [ ] **Submission 2** with video
 
 ## Day 4: 29 Nov: Buffer
-- [ ] Fix anything found in review
+- [~] Fix anything found in review
+  - [x] Rate limit could be dodged with a fake `X-Forwarded-For` header: the app now reads the visitor's IP from the right of that header, and uvicorn no longer trusts it (`security.md` §4)
+  - [x] Nav links were 3.5:1 over light page content: glass darkened to 75% (now 6.7:1), with a contrast test
+  - [ ] Live `/api/air` returned 503 on Render (28 Nov) while Open-Meteo answered from other networks: check the Render logs for `upstream_error`
 - [ ] **Submission 3** only if it is clearly better
 
 ## Pre-submission checklist
